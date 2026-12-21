@@ -17,8 +17,8 @@ function accountAcceptState(progress,memory){
  state={...initial,done:cleanIds(progress?.done),mistakes:cleanIds(progress?.mistakes),dark:progress?.dark===true,accent:['en-US','en-GB'].includes(progress?.accent)?progress.accent:'en-US',autoSpeak:progress?.autoSpeak!==false};
  // Use only the learning-memory fields; never apply arbitrary remote properties.
  const m=memory||{};
- study={consent:m.consent===true,level:['A1','A2','B1','B2','C1','C2'].includes(m.level)?m.level:'A1',attempts:Array.isArray(m.attempts)?m.attempts.slice(-600):[],sessions:Array.isArray(m.sessions)?m.sessions.slice(-20):[],skills:m.skills&&typeof m.skills==='object'&&!Array.isArray(m.skills)?m.skills:{}};
- if(typeof chat!=='undefined')chat=[];
+ study={consent:m.consent===true,level:['A1','A2','B1','B2','C1','C2'].includes(m.level)?m.level:'A1',attempts:Array.isArray(m.attempts)?m.attempts.slice(-600):[],sessions:Array.isArray(m.sessions)?m.sessions.filter(s=>s&&typeof s.id==='string'&&Array.isArray(s.turns)).slice(-20):[],speechErrors:Array.isArray(m.speechErrors)?m.speechErrors.filter(x=>x&&typeof x.original==='string'&&typeof x.correction==='string').slice(-200):[],reviewed:Array.isArray(m.reviewed)?m.reviewed.filter(x=>typeof x==='string').slice(-30):[],skills:m.skills&&typeof m.skills==='object'&&!Array.isArray(m.skills)?m.skills:{}};
+ if(typeof chat!=='undefined')chat=[];if(typeof studyTextSession!=='undefined')studyTextSession={memoryId:crypto.randomUUID()};
  putLocal(accountKey('englishLive'),state);putLocal(accountKey(memoryKey),study)
 }
 async function accountApi(path,{method='GET',body,token,prefer}={}){
@@ -42,7 +42,7 @@ async function accountRemote(){
 }
 async function accountActivate(session,{restore=false}={}){
  if(!session?.access_token||!session?.refresh_token||!session?.user?.id)throw Error('لم تكتمل المصادقة.');
- stopMedia();pass='';cloud=false;clearTimeout(accountTimer);accountReady=false;accountConflict=false;accountRevision=0;accountDirty=false;
+ stopMedia();epoch++;busy=false;photo=null;pass='';cloud=false;clearTimeout(accountTimer);accountReady=false;accountConflict=false;accountRevision=0;accountDirty=false;
  const guest={progress:accountProgress(),memory:accountMemory()};
  if(!account){putLocal('englishLive',state);putLocal(memoryKey,study)}
  account={...session,expires_at:session.expires_at||Math.floor(Date.now()/1000)+session.expires_in};accountPersist();
@@ -85,7 +85,7 @@ async function accountSync(force=false){
  if(account?.user.id!==id)return;
  if((remote&&remote.revision!==accountRevision)||(!remote&&accountRevision!==0)){accountConflict=true;accountNote('تغيرت النسخة السحابية على جهاز آخر. اختر النسخة قبل المتابعة.');if(page==='settings')accountPanel();return}
  const body={progress:accountProgress(),memory:accountMemory()};
- if(!body.memory.consent)body.memory.sessions=[];
+ if(!body.memory.consent){body.memory.sessions=[];body.memory.speechErrors=[];body.memory.reviewed=[]}
  const size=new TextEncoder();if(size.encode(JSON.stringify(body.memory)).length>524288||size.encode(JSON.stringify(body.progress)).length>262144){accountNote('حجم الذاكرة تجاوز الحد الحالي. لم تُحذف البيانات، وهي محفوظة على الجهاز.');return}
  let result;
  if(remote){result=await accountApi('/rest/v1/learning_memory?user_id=eq.'+encodeURIComponent(id)+'&revision=eq.'+accountRevision,{method:'PATCH',token,prefer:'return=representation',body})}
@@ -109,7 +109,7 @@ async function accountLogout(){
  if(!account||accountBusy)return;
  if(accountDirty&&!accountConflict){await accountSync()}
  if(accountDirty&&!confirm('هناك تقدم لم يتزامن. سيبقى محفوظاً على هذا الجهاز للحساب نفسه. هل تريد تسجيل الخروج؟'))return;
- stopMedia();clearTimeout(accountTimer);try{await accountApi('/auth/v1/logout',{method:'POST',token:await accountToken()})}catch{}
+ stopMedia();epoch++;busy=false;photo=null;clearTimeout(accountTimer);try{await accountApi('/auth/v1/logout',{method:'POST',token:await accountToken()})}catch{}
  account=null;accountReady=false;accountConflict=false;accountDirty=false;accountRevision=0;pass='';cloud=false;
  try{sessionStorage.removeItem(accountSessionKey)}catch{}
  accountAcceptState(readLocal('englishLive',{}),readLocal(memoryKey,{}));render()
