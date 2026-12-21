@@ -1,15 +1,15 @@
 import {timingSafeEqual} from 'node:crypto';
-const reply=(statusCode,body)=>({statusCode,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},body:JSON.stringify(body)});
+const reply=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const same=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y)};
 let recent=[];
-export const handler=async(event)=>{
- if(event.httpMethod!=='POST')return reply(405,{error:'طريقة غير مدعومة.'});
+export default async function(req){
+ if(req.method!=='POST')return reply(405,{error:'طريقة غير مدعومة.'});
  const key=process.env.GEMINI_API_KEY,pass=process.env.TUTOR_PASS,model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
  if(process.env.FREE_TIER_CONFIRMED!=='true'||!key||!pass||pass.length<16)return reply(503,{error:'الخادم غير مضبوط. يلزم مفتاح مجاني ورمز دخول قوي وتأكيد عدم تفعيل الفوترة.'});
- if(!same(event.headers?.['x-tutor-pass']||'',pass))return reply(401,{error:'رمز الدخول غير صحيح.'});
+ if(!same(req.headers.get('x-tutor-pass')||'',pass))return reply(401,{error:'رمز الدخول غير صحيح.'});
  if(!/^[a-z0-9.-]{3,80}$/.test(model))return reply(503,{error:'اسم النموذج غير صالح.'});
- if((event.body||'').length>1800000)return reply(413,{error:'الملف كبير جداً.'});
- let b;try{b=JSON.parse(event.body||'{}')}catch{return reply(400,{error:'طلب غير صالح.'})}
+ const raw=await req.text();if(raw.length>1800000)return reply(413,{error:'الملف كبير جداً.'});
+ let b;try{b=JSON.parse(raw||'{}')}catch{return reply(400,{error:'طلب غير صالح.'})}
  if(b.check===true)return reply(200,{ready:true});
  const now=Date.now();recent=recent.filter(t=>now-t<60000);if(recent.length>=5)return reply(429,{error:'استراحة قصيرة: تم بلوغ حد الطلبات في الدقيقة.'});
  if(!Array.isArray(b.history)||!b.history.length||b.history.length>10)return reply(400,{error:'المحادثة غير صالحة.'});
