@@ -14,7 +14,7 @@ function accountMemory(){return JSON.parse(JSON.stringify(study))}
 function accountMetaSave(){if(account)putLocal(accountMeta(),{revision:accountRevision,dirty:accountDirty})}
 function accountAcceptState(progress,memory){
  const cleanIds=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<lessons.length))]:[];
- state={...initial,...progress,done:cleanIds(progress?.done),mistakes:cleanIds(progress?.mistakes)};
+ state={...initial,done:cleanIds(progress?.done),mistakes:cleanIds(progress?.mistakes),dark:progress?.dark===true,accent:['en-US','en-GB'].includes(progress?.accent)?progress.accent:'en-US',autoSpeak:progress?.autoSpeak!==false};
  // Use only the learning-memory fields; never apply arbitrary remote properties.
  const m=memory||{};
  study={consent:m.consent===true,level:['A1','A2','B1','B2','C1','C2'].includes(m.level)?m.level:'A1',attempts:Array.isArray(m.attempts)?m.attempts.slice(-600):[],sessions:Array.isArray(m.sessions)?m.sessions.slice(-20):[],skills:m.skills&&typeof m.skills==='object'&&!Array.isArray(m.skills)?m.skills:{}};
@@ -86,6 +86,7 @@ async function accountSync(force=false){
  if((remote&&remote.revision!==accountRevision)||(!remote&&accountRevision!==0)){accountConflict=true;accountNote('تغيرت النسخة السحابية على جهاز آخر. اختر النسخة قبل المتابعة.');if(page==='settings')accountPanel();return}
  const body={progress:accountProgress(),memory:accountMemory()};
  if(!body.memory.consent)body.memory.sessions=[];
+ const size=new TextEncoder();if(size.encode(JSON.stringify(body.memory)).length>524288||size.encode(JSON.stringify(body.progress)).length>262144){accountNote('حجم الذاكرة تجاوز الحد الحالي. لم تُحذف البيانات، وهي محفوظة على الجهاز.');return}
  let result;
  if(remote){result=await accountApi('/rest/v1/learning_memory?user_id=eq.'+encodeURIComponent(id)+'&revision=eq.'+accountRevision,{method:'PATCH',token,prefer:'return=representation',body})}
  else{result=await accountApi('/rest/v1/learning_memory',{method:'POST',token,prefer:'return=representation',body:{...body,user_id:id}})}
