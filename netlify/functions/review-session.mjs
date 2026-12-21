@@ -1,4 +1,4 @@
-import {timingSafeEqual} from 'node:crypto';
+import {tutorAuthorized} from '../lib/access.mjs';
 import {tutorProvider} from '../lib/provider.mjs';
 const reply=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 let last=[];
@@ -7,8 +7,7 @@ export default async function(req){
  if(req.method!=='POST')return reply(405,{error:'طريقة غير مدعومة.'});
  const p=tutorProvider(),pass=process.env.TUTOR_PASS;
  if(!p||!pass||pass.length<16)return reply(503,{error:'المراجعة السحابية غير مفعلة.'});
- const a=Buffer.from(req.headers.get('x-tutor-pass')||''),b=Buffer.from(pass);
- if(a.length!==b.length||!timingSafeEqual(a,b))return reply(401,{error:'رمز الأستاذ غير صحيح.'});
+ if(!await tutorAuthorized(req,pass))return reply(401,{error:'أعد تفعيل الأستاذ في الإعدادات.'});
  let raw=await req.text(),data;if(raw.length>24000)return reply(413,{error:'النص طويل.'});
  try{data=JSON.parse(raw)}catch{return reply(400,{error:'طلب غير صالح.'})}
  if(!Array.isArray(data.turns))return reply(400,{error:'لا يوجد سجل.'});

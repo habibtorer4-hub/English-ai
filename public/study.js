@@ -171,7 +171,7 @@ async function studyAnalyze(s){
  if((study.reviewed||[]).includes(s.id)&&!confirm('هذه المحادثة حُللت سابقاً. هل تريد إعادة التحليل؟'))return;
  if(!confirm('إرسال نص هذه المحادثة إلى Google لاستخراج الأخطاء؟'))return;
  const current=epoch,btn=$('#speechAnalyze'),status=$('#speechStatus');btn.disabled=true;status.textContent='جارٍ التحليل…';
- try{const turns=s.turns.slice(-24).map(t=>({role:t.role,text:t.text.slice(0,600)}));const r=await fetch('/.netlify/functions/review-session',{method:'POST',headers:{'Content-Type':'application/json','X-Tutor-Pass':pass},body:JSON.stringify({turns}),signal:AbortSignal.timeout(25000)});const d=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(d.errors))throw Error(d.error||'تعذر التحليل.');if(current!==epoch||!study.consent)return;
+ try{const turns=s.turns.slice(-24).map(t=>({role:t.role,text:t.text.slice(0,600)}));const r=await fetch('/.netlify/functions/review-session',{method:'POST',headers:await tutorHeaders(),body:JSON.stringify({turns}),signal:AbortSignal.timeout(25000)});const d=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(d.errors))throw Error(d.error||'تعذر التحليل.');if(current!==epoch||!study.consent)return;
  study.speechErrors=study.speechErrors||[];study.reviewed=study.reviewed||[];
  for(const x of d.errors){if(!study.speechErrors.some(y=>y.original===x.original&&y.correction===x.correction)){study.speechErrors.push({...x,at:Date.now(),mastered:false})}}
  study.speechErrors=study.speechErrors.slice(-200);study.reviewed=[...new Set([...study.reviewed,s.id])].slice(-30);studySave();studyReviewView();msg(d.errors.length?'تم تسجيل التصحيحات.':'لم يظهر خطأ واضح في النص المرسل.');

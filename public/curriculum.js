@@ -745,3 +745,378 @@ const extendedLessons=[
     "correct": 1
   }
 ];
+
+const chinaLessons=[
+  {
+    "level": "A1",
+    "title": "الوصول إلى الصين",
+    "en": "Airport & arrival",
+    "rule": "Can I...? لطلب المساعدة بأدب.",
+    "words": [
+      [
+        "Where is the exit?",
+        "أين المخرج؟"
+      ],
+      [
+        "I am an international student.",
+        "أنا طالب دولي."
+      ],
+      [
+        "Can I get a taxi here?",
+        "هل يمكنني الحصول على سيارة أجرة هنا؟"
+      ],
+      [
+        "This is my university address.",
+        "هذا عنوان جامعتي."
+      ]
+    ],
+    "q": "Where ___ the exit?",
+    "a": [
+      "is",
+      "are",
+      "be"
+    ],
+    "correct": 0
+  },
+  {
+    "level": "A1",
+    "title": "السكن الجامعي",
+    "en": "Campus accommodation",
+    "rule": "I need / I have للتعبير عن الاحتياجات.",
+    "words": [
+      [
+        "I need a room key.",
+        "أحتاج إلى مفتاح الغرفة."
+      ],
+      [
+        "The Wi-Fi is not working.",
+        "الواي فاي لا يعمل."
+      ],
+      [
+        "Where is the laundry room?",
+        "أين غرفة الغسيل؟"
+      ],
+      [
+        "Can you help me with the heater?",
+        "هل تساعدني في المدفأة؟"
+      ]
+    ],
+    "q": "I ___ a room key.",
+    "a": [
+      "needs",
+      "need",
+      "needing"
+    ],
+    "correct": 1
+  },
+  {
+    "level": "A1",
+    "title": "الطعام الحلال",
+    "en": "Halal food",
+    "rule": "Does it contain...? للسؤال عن المكونات.",
+    "words": [
+      [
+        "Is this food halal?",
+        "هل هذا الطعام حلال؟"
+      ],
+      [
+        "Does it contain pork?",
+        "هل يحتوي على لحم الخنزير؟"
+      ],
+      [
+        "I do not eat pork.",
+        "لا آكل لحم الخنزير."
+      ],
+      [
+        "Could I have rice and vegetables?",
+        "هل يمكنني الحصول على أرز وخضار؟"
+      ]
+    ],
+    "q": "Does it ___ pork?",
+    "a": [
+      "contains",
+      "contain",
+      "contained"
+    ],
+    "correct": 1
+  },
+  {
+    "level": "A2",
+    "title": "المواصلات والدفع",
+    "en": "Transport & payments",
+    "rule": "How much / how long للسؤال عن السعر والمدة.",
+    "words": [
+      [
+        "How much does it cost?",
+        "كم سعره؟"
+      ],
+      [
+        "Which bus goes to the university?",
+        "أي حافلة تذهب إلى الجامعة؟"
+      ],
+      [
+        "Can I pay by QR code?",
+        "هل يمكنني الدفع برمز QR؟"
+      ],
+      [
+        "How long does it take?",
+        "كم يستغرق؟"
+      ]
+    ],
+    "q": "How much ___ it cost?",
+    "a": [
+      "do",
+      "does",
+      "is"
+    ],
+    "correct": 1
+  },
+  {
+    "level": "A2",
+    "title": "في فصل اللغة الصينية",
+    "en": "Chinese language classroom",
+    "rule": "Could you...? طلب التوضيح.",
+    "words": [
+      [
+        "Could you repeat that, please?",
+        "هل يمكنك إعادة ذلك من فضلك؟"
+      ],
+      [
+        "Could you speak more slowly?",
+        "هل يمكنك التحدث ببطء أكثر؟"
+      ],
+      [
+        "What does this word mean?",
+        "ماذا تعني هذه الكلمة؟"
+      ],
+      [
+        "How do I pronounce this character?",
+        "كيف أنطق هذا الحرف الصيني؟"
+      ]
+    ],
+    "q": "Could you ___ that?",
+    "a": [
+      "repeats",
+      "repeat",
+      "repeated"
+    ],
+    "correct": 1
+  },
+  {
+    "level": "A2",
+    "title": "الأصدقاء والتعارف",
+    "en": "Making friends on campus",
+    "rule": "Would you like to...? للدعوة.",
+    "words": [
+      [
+        "Would you like to have lunch together?",
+        "هل ترغب في تناول الغداء معًا؟"
+      ],
+      [
+        "I am learning Chinese.",
+        "أنا أتعلم الصينية."
+      ],
+      [
+        "What do you like doing?",
+        "ماذا تحب أن تفعل؟"
+      ],
+      [
+        "Shall we practise together?",
+        "هل نتدرب معًا؟"
+      ]
+    ],
+    "q": "Would you like ___ join us?",
+    "a": [
+      "to",
+      "for",
+      "at"
+    ],
+    "correct": 0
+  },
+  {
+    "level": "A2",
+    "title": "الصحة والصيدلية",
+    "en": "Health & pharmacy",
+    "rule": "I have / I feel لوصف الأعراض.",
+    "words": [
+      [
+        "I have a headache.",
+        "أعاني من صداع."
+      ],
+      [
+        "I feel dizzy.",
+        "أشعر بالدوار."
+      ],
+      [
+        "Where is the nearest clinic?",
+        "أين أقرب عيادة؟"
+      ],
+      [
+        "I need to see a doctor.",
+        "أحتاج إلى مقابلة طبيب."
+      ]
+    ],
+    "q": "I need ___ see a doctor.",
+    "a": [
+      "to",
+      "at",
+      "for"
+    ],
+    "correct": 0
+  },
+  {
+    "level": "A2",
+    "title": "كرة القدم والتدريب",
+    "en": "Football club trials",
+    "rule": "Can / would like to للتعبير عن القدرة والرغبة.",
+    "words": [
+      [
+        "I play as a winger.",
+        "ألعب جناحًا."
+      ],
+      [
+        "Can I join a training session?",
+        "هل يمكنني الانضمام إلى حصة تدريبية؟"
+      ],
+      [
+        "When is the next trial?",
+        "متى الاختبار القادم؟"
+      ],
+      [
+        "I would like to improve my finishing.",
+        "أريد تحسين إنهاء الهجمات."
+      ]
+    ],
+    "q": "I would like ___ join the team.",
+    "a": [
+      "to",
+      "at",
+      "in"
+    ],
+    "correct": 0
+  },
+  {
+    "level": "B1",
+    "title": "الإدارة والتسجيل الجامعي",
+    "en": "University administration",
+    "rule": "Indirect questions: Could you tell me where...?",
+    "words": [
+      [
+        "Could you tell me where to submit my documents?",
+        "هل تخبرني أين أقدم وثائقي؟"
+      ],
+      [
+        "I have not received my student ID yet.",
+        "لم أتلق بطاقة الطالب بعد."
+      ],
+      [
+        "What is the registration deadline?",
+        "ما آخر موعد للتسجيل؟"
+      ],
+      [
+        "I would like to change my class schedule.",
+        "أرغب في تغيير جدولي الدراسي."
+      ]
+    ],
+    "q": "I have not ___ my ID yet.",
+    "a": [
+      "receive",
+      "received",
+      "receiving"
+    ],
+    "correct": 1
+  },
+  {
+    "level": "B1",
+    "title": "فهم المحاضرات",
+    "en": "Following lectures",
+    "rule": "استخدم linking words مثل however و because.",
+    "words": [
+      [
+        "I understand the main idea, but not the details.",
+        "أفهم الفكرة الأساسية لا التفاصيل."
+      ],
+      [
+        "Could you explain the difference between these two terms?",
+        "هل تشرح الفرق بين هذين المصطلحين؟"
+      ],
+      [
+        "Let me check if I understood correctly.",
+        "دعني أتأكد من أنني فهمت بشكل صحيح."
+      ],
+      [
+        "Could you give us another example?",
+        "هل تعطينا مثالًا آخر؟"
+      ]
+    ],
+    "q": "Could you ___ us another example?",
+    "a": [
+      "give",
+      "gave",
+      "giving"
+    ],
+    "correct": 0
+  },
+  {
+    "level": "B1",
+    "title": "الواجبات والعمل الجماعي",
+    "en": "Assignments & teamwork",
+    "rule": "Should / have to / could لتنسيق الواجبات.",
+    "words": [
+      [
+        "When do we have to submit the assignment?",
+        "متى يجب تسليم الواجب؟"
+      ],
+      [
+        "I can prepare the introduction.",
+        "يمكنني إعداد المقدمة."
+      ],
+      [
+        "Could we divide the work equally?",
+        "هل يمكننا تقسيم العمل بالتساوي؟"
+      ],
+      [
+        "I need more time to finish my part.",
+        "أحتاج وقتًا أطول لإنهاء جزئي."
+      ]
+    ],
+    "q": "When do we have ___ submit it?",
+    "a": [
+      "to",
+      "for",
+      "at"
+    ],
+    "correct": 0
+  },
+  {
+    "level": "B2",
+    "title": "التعبير عن الرأي والنقاش",
+    "en": "Academic discussion & opinions",
+    "rule": "Although / whereas / in my view لتطوير الحجج.",
+    "words": [
+      [
+        "In my view, learning a language requires regular practice.",
+        "في رأيي تعلم اللغة يتطلب ممارسة منتظمة."
+      ],
+      [
+        "Although I agree with the main idea, I have a different opinion on this point.",
+        "رغم اتفاقي مع الفكرة الرئيسية لدي رأي مختلف في هذه النقطة."
+      ],
+      [
+        "Could you explain the reasoning behind your answer?",
+        "هل تشرح المنطق وراء إجابتك؟"
+      ],
+      [
+        "To sum up, both approaches have advantages.",
+        "خلاصة القول، لكلتا الطريقتين مزايا."
+      ]
+    ],
+    "q": "___ I agree, I have a different opinion.",
+    "a": [
+      "Although",
+      "Because of",
+      "Despite of"
+    ],
+    "correct": 0
+  }
+];

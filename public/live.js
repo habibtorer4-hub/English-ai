@@ -1,7 +1,7 @@
 'use strict';
 let liveSession=null;
 function liveStop(note='انتهت الجلسة.'){
- const s=liveSession;liveSession=null;if(!s)return;if(s.user)studySession(s,'user',s.user);if(!s.newTurn&&s.caption)studySession(s,'model',s.caption);
+ const s=liveSession;liveSession=null;if(!s)return;if(s.user)studySession(s,'user',s.user);if(!s.newTurn&&s.caption)studySession(s,'model',s.caption);accountFlush();
  clearTimeout(s.limit);clearTimeout(s.setupTimer);clearInterval(s.frames);s.abort.abort();
  if(s.ws){s.ws.onclose=null;s.ws.onmessage=null;try{s.ws.close(1000,'End session')}catch{}}
  for(const track of [...(s.mic?.getTracks()||[]),...(s.cam?.getTracks()||[])])track.stop();
@@ -31,7 +31,7 @@ async function liveStart(){
  if(!confirm('هل توافق على الاتصال بـ Google وإرسال ما تختاره من نص أو صوت أو صور؟ إذا فعّلت الذاكرة فسيتم إرسال سجل تعليمي مختصر أيضاً.'))return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC){msg('الصوت المباشر غير مدعوم في هذا المتصفح.');return}
  const s={abort:new AbortController(),audio:new AC(),playing:new Set(),next:0,ready:false,caption:'',user:'',newTurn:true,memoryId:crypto.randomUUID()};liveSession=s;$('#livestart').disabled=true;$('#liveend').disabled=false;liveStatus(s,'جارٍ طلب رمز جلسة مؤقت…');
- try{await s.audio.resume();const r=await fetch('/.netlify/functions/live-token',{method:'POST',headers:{'Content-Type':'application/json','X-Tutor-Pass':pass},body:JSON.stringify({learnerContext:study.consent?studyContext($('#liveFocus').value,$('#liveMode').value):''}),signal:s.abort.signal});const d=await r.json();if(!r.ok||!d.token||!d.setup)throw Error(d.error||'خادم الجلسة غير جاهز.');if(liveSession!==s)return;
+ try{await s.audio.resume();const r=await fetch('/.netlify/functions/live-token',{method:'POST',headers:await tutorHeaders(),body:JSON.stringify({learnerContext:study.consent?studyContext($('#liveFocus').value,$('#liveMode').value):''}),signal:s.abort.signal});const d=await r.json();if(!r.ok||!d.token||!d.setup)throw Error(d.error||'خادم الجلسة غير جاهز.');if(liveSession!==s)return;
  s.ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(d.token));s.ws.binaryType='arraybuffer';
  s.ws.onopen=()=>{if(liveSession===s)s.ws.send(JSON.stringify({setup:d.setup}))};s.setupTimer=setTimeout(()=>{if(liveSession===s&&!s.ready)liveStop('تعذر بدء الجلسة في الوقت المحدد.')},20000);
  s.ws.onmessage=e=>{if(liveSession!==s)return;try{const m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data));

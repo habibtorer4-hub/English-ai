@@ -6,6 +6,8 @@ import {tutorProvider} from '../netlify/lib/provider.mjs';
 import review from '../netlify/functions/review-session.mjs';
 import liveToken from '../netlify/functions/live-token.mjs';
 import tutor from '../netlify/functions/tutor.mjs';
+import access from '../netlify/functions/tutor-access.mjs';
+import {issueGrant,verifyGrant,grantCookie} from '../netlify/lib/access.mjs';
 assert.equal(typeof liveToken,'function');
 assert.equal(typeof tutor,'function');
 const src=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -61,3 +63,15 @@ assert.ok(vm.runInContext("studyContext('telescopes','review').length<=5000",ctx
 assert.equal(vm.runInContext("JSON.parse(studyContext().split('Learner record: ')[1]).stats.attempts",ctx),1);
 vm.runInContext("study.consent=false",ctx);assert.equal(vm.runInContext("studyContext()",ctx),'');
 console.log('PASS: curriculum totals, genuine exercise errors, relevant archived memory, bounded context and consent.');
+
+const secret='long test secret only';
+const grant=issueGrant('a',secret,1000000);
+assert.equal(verifyGrant(grant,'a',secret,1000001),true);
+assert.equal(verifyGrant(grant,'b',secret,1000001),false);
+assert.equal(verifyGrant(grant+'x','a',secret,1000001),false);
+assert.equal(verifyGrant(grant,'a',secret,1000000+31*86400000),false);
+assert.ok(grantCookie(grant).includes('HttpOnly'));
+assert.equal(typeof access,'function');
+assert.equal(vm.runInContext('chinaLessons.length',ctx),12);
+assert.ok(vm.runInContext('chinaLessons.every(l=>studyQuestions(l).length===10)',ctx));
+console.log('PASS: account-bound expiring tutor grant and China curriculum.');

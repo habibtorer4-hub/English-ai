@@ -2,13 +2,17 @@
 // This is a public, RLS-restricted key. No service-role or Gemini credentials are in the browser.
 const CLOUD_URL="https://bawcaobhakamflasejqj.supabase.co", CLOUD_PUBLIC="sb_publishable_Q1oF-9Dnpmq12KVXBsam5Q_knv58_0t";
 let account=null,accountReady=false,accountBusy=false,accountConflict=false,accountRevision=0,accountTimer=0,accountDirty=false,accountVersion=0,accountRefresh=null;
-const accountSessionKey='englishStudyAuthSessionV1';
+const accountSessionKey='englishStudyAuthSessionV1';let accountRemember=true,accountRestoring=true,accountRetry=0,accountLastSaved=0;
 function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
 function putLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function accountKey(base){return account?.user?.id?base+':'+account.user.id:base}
 function accountMeta(){return accountKey('englishStudySyncMetaV1')}
 function accountNote(text){let el=document.querySelector('#accountStatus');if(el)el.textContent=text}
-function accountPersist(){if(!account)return;try{sessionStorage.setItem(accountSessionKey,JSON.stringify(account))}catch{}}
+function accountForget(){for(const store of [localStorage,sessionStorage])try{store.removeItem(accountSessionKey)}catch{}}
+function accountPersist(){if(!account)return;try{sessionStorage.setItem(accountSessionKey,JSON.stringify(account));if(accountRemember)localStorage.setItem(accountSessionKey,JSON.stringify(account));else localStorage.removeItem(accountSessionKey)}catch{}}
+async function tutorHeaders(){return {'Content-Type':'application/json',Authorization:'Bearer '+await accountToken()}}
+async function tutorAccess(action,code=''){const r=await fetch('/.netlify/functions/tutor-access',{method:'POST',headers:await tutorHeaders(),body:JSON.stringify({action,code}),signal:AbortSignal.timeout(12000)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذر التحقق من الأستاذ.');return d}
+async function tutorRestore(){try{const d=await tutorAccess('check');cloud=d.ready===true;pass=cloud?'authorized':''}catch{cloud=false;pass=''}}
 function accountProgress(){return {done:state.done.slice(0,2000),mistakes:state.mistakes.slice(0,2000),dark:!!state.dark,accent:state.accent,autoSpeak:!!state.autoSpeak}}
 function accountMemory(){return JSON.parse(JSON.stringify(study))}
 function accountMetaSave(){if(account)putLocal(accountMeta(),{revision:accountRevision,dirty:accountDirty})}
@@ -57,25 +61,27 @@ async function accountActivate(session,{restore=false}={}){
  else if(!remote&&accountRevision){accountConflict=true}
  accountReady=true;accountMetaSave();
  if(accountDirty&&!accountConflict)accountQueue();
- }catch(e){accountReady=true;accountNote('الذاكرة المحلية متاحة، تعذرت المزامنة.');}
- if(page==='settings'||page==='review'||page==='home')render();
+ }catch(e){if(e.status===401||e.status===403){accountForget();account=null;accountReady=false;throw Error('انتهت جلسة الحساب. سجّل الدخول مجدداً.')}accountReady=true;accountNote('الذاكرة المحلية متاحة، تعذرت المزامنة.');if(accountDirty)accountSchedule(1500);}
+ await tutorRestore();render();
 }
 async function accountLogin(create){
  const email=document.querySelector('#accountEmail')?.value.trim(),password=document.querySelector('#accountPassword')?.value;
  if(!email||!password||password.length<8){accountNote('أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل.');return}
  const btns=[...document.querySelectorAll('[data-account-auth]')];btns.forEach(b=>b.disabled=true);
  try{
+ accountRemember=document.querySelector('#rememberAccount')?.checked!==false;
  const path=create?'/auth/v1/signup':'/auth/v1/token?grant_type=password';
  const session=await accountApi(path,{method:'POST',body:{email,password}});
  if(!session?.access_token){accountNote('تحقق من رسالة البريد لتأكيد حسابك، ثم ارجع وسجّل الدخول.');return}
- await accountActivate(session);accountNote(accountConflict?'هناك اختلاف في النسختين، اختر النسخة التي تريدها.':'تم تسجيل الدخول. الذاكرة مرتبطة بحسابك.');
+ await accountActivate(session);if(location.hash==='#settings'||!location.hash)location.hash='#home';accountNote(accountConflict?'هناك اختلاف في النسختين، اختر النسخة التي تريدها.':'تم تسجيل الدخول. الذاكرة مرتبطة بحسابك.');
  }catch(e){accountNote(e.message)}finally{btns.forEach(b=>b.disabled=false)}
 }
+function accountSchedule(delay=1200){clearTimeout(accountTimer);if(account&&accountReady&&accountDirty&&!accountConflict)accountTimer=setTimeout(()=>accountSync().catch(()=>{}),delay)}
 function accountQueue(){
  if(!account||!accountReady)return;
  accountDirty=true;accountVersion++;accountMetaSave();
  if(accountConflict)return;
- clearTimeout(accountTimer);accountTimer=setTimeout(()=>accountSync().catch(()=>{}),2500)
+ accountRetry=0;accountNote('جارٍ حفظ التقدم تلقائياً…');accountSchedule()
 }
 async function accountSync(force=false){
  if(!account||!accountReady||accountBusy||accountConflict||(!accountDirty&&!force))return;
@@ -92,10 +98,10 @@ async function accountSync(force=false){
  else{result=await accountApi('/rest/v1/learning_memory',{method:'POST',token,prefer:'return=representation',body:{...body,user_id:id}})}
  if(account?.user.id!==id)return;
  if(!result?.[0]){accountConflict=true;accountNote('تزامن جهاز آخر. لم تُستبدل بياناتك.');if(page==='settings')accountPanel();return}
- accountRevision=result[0].revision;accountDirty=accountVersion!==version;accountMetaSave();
+ accountRevision=result[0].revision;accountDirty=accountVersion!==version;accountRetry=0;accountLastSaved=Date.now();accountMetaSave();
  accountNote('تم حفظ تقدمك في السحابة.');
- }catch(e){if(account?.user.id===id){if(e.status===409)accountConflict=true;accountNote('تعذرت المزامنة؛ تقدمك محفوظ محلياً. '+(accountConflict?'اختر النسخة التي تريدها.':''))}}
- finally{accountBusy=false;if(account?.user.id===id&&accountDirty&&!accountConflict&&accountVersion!==version){clearTimeout(accountTimer);accountTimer=setTimeout(()=>accountSync().catch(()=>{}),2500)}}
+ }catch(e){if(account?.user.id===id){if(e.status===409)accountConflict=true;accountRetry=Math.min(5,accountRetry+1);accountNote('تعذرت المزامنة؛ تقدمك محفوظ محلياً. '+(accountConflict?'اختر النسخة التي تريدها.':''))}}
+ finally{accountBusy=false;if(account?.user.id===id&&accountDirty&&!accountConflict)accountSchedule(accountRetry?Math.min(60000,1500*2**accountRetry):1200)}
 }
 async function accountResolve(useRemote){
  if(!account||accountBusy)return;
@@ -107,20 +113,24 @@ async function accountResolve(useRemote){
 }
 async function accountLogout(){
  if(!account||accountBusy)return;
- if(accountDirty&&!accountConflict){await accountSync()}
+ stopMedia();if(accountDirty&&!accountConflict){await accountSync()}
  if(accountDirty&&!confirm('هناك تقدم لم يتزامن. سيبقى محفوظاً على هذا الجهاز للحساب نفسه. هل تريد تسجيل الخروج؟'))return;
- stopMedia();epoch++;busy=false;photo=null;clearTimeout(accountTimer);try{await accountApi('/auth/v1/logout',{method:'POST',token:await accountToken()})}catch{}
+ stopMedia();epoch++;busy=false;photo=null;clearTimeout(accountTimer);try{await tutorAccess('revoke')}catch{}try{await accountApi('/auth/v1/logout',{method:'POST',token:await accountToken()})}catch{}
  account=null;accountReady=false;accountConflict=false;accountDirty=false;accountRevision=0;pass='';cloud=false;
- try{sessionStorage.removeItem(accountSessionKey)}catch{}
+ accountForget();
  accountAcceptState(readLocal('englishLive',{}),readLocal(memoryKey,{}));render()
 }
 function accountPanel(){
  const root=document.querySelector('#accountPanel');if(!root)return;
- root.innerHTML=account?'<h2>حسابي والذاكرة السحابية</h2><p class="muted">'+esc(account.user.email||'حساب متصل')+'</p><p id="accountStatus" role="status">'+(accountConflict?'هناك اختلاف بين النسختين. لم نستبدل أي بيانات.':accountDirty?'توجد تغييرات محفوظة محلياً بانتظار المزامنة.':'حسابك متصل. يتم حفظ التقدم عند توفر الإنترنت.')+'</p><div class="controls"><button id="accountSync">مزامنة الآن</button><button id="accountLogout">تسجيل الخروج</button></div>'+(accountConflict?'<div class="controls"><button id="useRemote">استخدم النسخة السحابية</button><button id="useLocal">استخدم نسخة الهاتف</button></div>':''):'<h2>حسابي والذاكرة السحابية</h2><p class="muted">احفظ تقدمك بين الأجهزة بحساب منفصل. الدروس المحلية متاحة دون تسجيل دخول. النصوص التعليمية فقط، دون تسجيل الصوت أو الفيديو.</p><label for="accountEmail">البريد الإلكتروني</label><input type="email" id="accountEmail" class="wide" autocomplete="email"><label for="accountPassword">كلمة مرور الحساب (مختلفة عن رمز الأستاذ)</label><input type="password" id="accountPassword" class="wide" autocomplete="current-password"><div class="controls"><button data-account-auth="login">تسجيل الدخول</button><button data-account-auth="signup">إنشاء حساب</button></div><p id="accountStatus" role="status"></p>';
+ root.innerHTML=account?'<h2>حسابي والذاكرة السحابية</h2><p class="muted">'+esc(account.user.email||'حساب متصل')+'</p><p id="accountStatus" role="status">'+(accountConflict?'هناك اختلاف بين النسختين. لم نستبدل أي بيانات.':accountDirty?'توجد تغييرات محفوظة محلياً بانتظار المزامنة.':'حسابك متصل. المزامنة التلقائية مفعّلة.')+'</p><div class="controls"><button id="accountSync">مزامنة الآن</button><button id="accountLogout">تسجيل الخروج</button></div>'+(accountConflict?'<div class="controls"><button id="useRemote">استخدم النسخة السحابية</button><button id="useLocal">استخدم نسخة الهاتف</button></div>':''):'<h2>حسابي والذاكرة السحابية</h2><p class="muted">احفظ تقدمك بين الأجهزة بحساب منفصل. الدروس المحلية متاحة دون تسجيل دخول. النصوص التعليمية فقط، دون تسجيل الصوت أو الفيديو.</p><label for="accountEmail">البريد الإلكتروني</label><input type="email" id="accountEmail" class="wide" autocomplete="email"><label for="accountPassword">كلمة مرور الحساب (مختلفة عن رمز الأستاذ)</label><input type="password" id="accountPassword" class="wide" autocomplete="current-password"><label><input type="checkbox" id="rememberAccount" checked> تذكر حسابي على هذا الجهاز الموثوق</label><div class="controls"><button data-account-auth="login">تسجيل الدخول</button><button data-account-auth="signup">إنشاء حساب</button></div><p id="accountStatus" role="status"></p>';
  if(account){document.querySelector('#accountSync').onclick=()=>accountSync(true);document.querySelector('#accountLogout').onclick=accountLogout;if(accountConflict){document.querySelector('#useRemote').onclick=()=>accountResolve(true);document.querySelector('#useLocal').onclick=()=>accountResolve(false)}}
  else root.querySelectorAll('[data-account-auth]').forEach(b=>b.onclick=()=>accountLogin(b.dataset.accountAuth==='signup'))
 }
 async function accountRestore(){
- try{const s=JSON.parse(sessionStorage.getItem(accountSessionKey)||'null');if(s?.access_token&&s?.refresh_token&&s?.user?.id){await accountActivate(s,{restore:true})}}catch{try{sessionStorage.removeItem(accountSessionKey)}catch{}}
+ try{const saved=readLocal(accountSessionKey,null);accountRemember=!!saved;const s=saved||JSON.parse(sessionStorage.getItem(accountSessionKey)||'null');if(s?.access_token&&s?.refresh_token&&s?.user?.id){await accountActivate(s,{restore:true})}}catch{accountForget();account=null;accountReady=false}finally{accountRestoring=false;render()}
 }
 window.addEventListener('online',()=>{if(accountDirty&&!accountConflict)accountSync().catch(()=>{})});
+
+function accountGate(){main.innerHTML='<div class="eyebrow">ENGLISH LIVE AI</div><h1>أهلاً بك في مدرستك الشخصية</h1><p class="muted">ادخل إلى حسابك لتتابع تعليمك وذاكرة أستاذك.</p><section class="card" id="accountPanel"></section>';accountPanel()}
+function accountFlush(){if(accountDirty&&!accountConflict)accountSync().catch(()=>{})}
+window.addEventListener('pagehide',accountFlush);window.addEventListener('focus',accountFlush);if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')accountFlush()});
