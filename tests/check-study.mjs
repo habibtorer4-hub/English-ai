@@ -50,3 +50,14 @@ assert.equal(vm.runInContext("memoryHydrate().profile.name",ctx),'Habibullah');
 vm.runInContext("study.consent=false",ctx);
 assert.ok(!vm.runInContext("studyContext().includes('Habibullah')",ctx));
 console.log('PASS: persistent profile after transcript eviction, bounded context, cloud restore and consent gate.');
+
+vm.runInContext("study.consent=true;state.done=[0];studyAttempt(0,{key:'grammar',prompt:'She has a car'},'have','has',false);studySession({memoryId:'rare'},'user','I enjoy astronomy and telescopes.');for(let i=0;i<30;i++)studySession({memoryId:'more-'+i},'user','practice filler '+i);",ctx);
+assert.equal(vm.runInContext("learningReport().completed",ctx),1);
+assert.equal(vm.runInContext("learningReport().wrong",ctx),1);
+assert.ok(vm.runInContext("studyContext('telescopes','review').includes('astronomy')",ctx));
+assert.ok(vm.runInContext("studyContext('telescopes','review').includes('Family & possession')",ctx));
+assert.ok(vm.runInContext("studyContext('telescopes','review').includes('has')",ctx));
+assert.ok(vm.runInContext("studyContext('telescopes','review').length<=5000",ctx));
+assert.equal(vm.runInContext("JSON.parse(studyContext().split('Learner record: ')[1]).stats.attempts",ctx),1);
+vm.runInContext("study.consent=false",ctx);assert.equal(vm.runInContext("studyContext()",ctx),'');
+console.log('PASS: curriculum totals, genuine exercise errors, relevant archived memory, bounded context and consent.');
