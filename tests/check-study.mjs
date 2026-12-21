@@ -39,3 +39,14 @@ vm.runInContext("account={user:{id:'student-a'}};studySave();account={user:{id:'
 assert.ok(map.has('englishStudyMemoryV2:student-a'));assert.ok(map.has('englishStudyMemoryV2:student-b'));
 assert.equal(JSON.parse(map.get('englishStudyMemoryV2:student-b')).sessions.length,0);
 console.log('PASS: source syntax, provider profiles, authentication guard, exercise structure, error retention, transcript context, per-account browser storage.');
+
+vm.runInContext("study.consent=true;studySession({memoryId:'old'},'user','احفظ. I am from Mauritania. My name is Habibullah.');",ctx);
+vm.runInContext("for(let i=0;i<35;i++)studySession({memoryId:'new-'+i},'user','practice '+i);",ctx);
+assert.equal(vm.runInContext("memoryHydrate().profile.name",ctx),'Habibullah');
+assert.equal(vm.runInContext("memoryHydrate().profile.country",ctx),'Mauritania');
+assert.ok(vm.runInContext("studyContext().includes('Habibullah')&&studyContext().length<=5000",ctx));
+vm.runInContext("const snapshot=JSON.parse(JSON.stringify(study));accountAcceptState({},snapshot);",ctx);
+assert.equal(vm.runInContext("memoryHydrate().profile.name",ctx),'Habibullah');
+vm.runInContext("study.consent=false",ctx);
+assert.ok(!vm.runInContext("studyContext().includes('Habibullah')",ctx));
+console.log('PASS: persistent profile after transcript eviction, bounded context, cloud restore and consent gate.');
