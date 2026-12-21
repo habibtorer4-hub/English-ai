@@ -3,7 +3,7 @@
 const memoryKey='englishStudyMemoryV2';
 function loadStudy(){try{const v=JSON.parse(localStorage.getItem(memoryKey)||'{}');return {consent:v.consent===true,level:['A1','A2','B1','B2','C1','C2'].includes(v.level)?v.level:'A1',attempts:Array.isArray(v.attempts)?v.attempts:[],sessions:Array.isArray(v.sessions)?v.sessions:[],skills:v.skills&&typeof v.skills==='object'?v.skills:{}}}catch{return {consent:false,level:'A1',attempts:[],sessions:[],skills:{}}}}
 let study=loadStudy();
-function studySave(){try{localStorage.setItem(memoryKey,JSON.stringify(study));return true}catch{return false}}
+function studySave(){try{localStorage.setItem(accountKey(memoryKey),JSON.stringify(study));accountQueue();return true}catch{return false}}
 function studyReset(){study={consent:false,level:'A1',attempts:[],sessions:[],skills:{}};studySave()}
 const studyDay=86400000;
 function studyAttempt(id,q,answer,expected,ok){
